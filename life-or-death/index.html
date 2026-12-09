@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>生死瞬間：霓虹勾爪跑酷｜3D 網頁射擊遊戲</title>
+  <meta name="description" content="免下載 3D 網頁跑酷射擊遊戲《生死瞬間》：勾爪、滑鏟、翻滾、反彈子彈、召喚武士刀大招，挑戰 4 波敵人與終極 Boss。" />
+  <meta name="google-site-verification" content="" />
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body { margin: 0; overflow: hidden; background: #090d14; font-family: system-ui, sans-serif; color: #eef4ff; }
+    #hud { position: fixed; inset: 0; pointer-events: none; padding: 18px; display: none; flex-direction: column; justify-content: space-between; }
+    .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .panel { background: rgba(10, 15, 24, 0.72); border: 1px solid rgba(140, 210, 255, 0.28); border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(6px); min-width: 210px; }
+    .bar { height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 99px; overflow: hidden; margin: 5px 0 8px; }
+    .fill { height: 100%; transition: width 0.08s linear; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; display: none; }
+    #crosshair::before, #crosshair::after { content: ""; position: absolute; background: rgba(235, 250, 255, 0.92); }
+    #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+    #crosshair::after { top: 8px; left: 0; width: 18px; height: 2px; }
+    #parryFlash { position: fixed; inset: 0; pointer-events: none; border: 0 solid #5cf2ff; transition: border-width 0.08s; }
+    #menuScreen {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(36, 98, 138, 0.42), rgba(6, 10, 18, 0.9) 70%);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .menu-card {
+      width: min(560px, 100%);
+      background: rgba(10, 16, 28, 0.86);
+      border: 1px solid rgba(70, 230, 255, 0.36);
+      border-radius: 16px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .badge { display: inline-block; font-size: 12px; letter-spacing: 0.16em; color: #46e6ff; margin-bottom: 8px; }
+    h1 { margin: 0 0 10px; font-size: clamp(34px, 6vw, 50px); letter-spacing: 0.08em; }
+    .subtitle { color: #b7cae0; font-size: 14px; line-height: 1.65; margin-bottom: 18px; }
+    .controls {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+      text-align: left; background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 13px; color: #d6e4f5;
+    }
+    .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    button {
+      pointer-events: auto; padding: 12px 26px; font-size: 16px; font-weight: 700;
+      border: 0; border-radius: 8px; background: #46e6ff; color: #061019; cursor: pointer;
+    }
+    button.secondary { background: rgba(255, 255, 255, 0.12); color: #eef4ff; }
+    .muted { color: #9db2cc; font-size: 13px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div id="parryFlash"></div>
+  <div id="crosshair"></div>
+
+  <div id="hud">
+    <div class="row">
+      <div class="panel">
+        <div>HP <strong id="hpText">100/100</strong> · LV <strong id="lvText">1</strong></div>
+        <div class="bar"><div id="hpBar" class="fill" style="width:100%;background:#ff4f6d"></div></div>
+        <div>XP <span id="xpText">0/50</span></div>
+        <div class="bar"><div id="xpBar" class="fill" style="width:0%;background:#ffd166"></div></div>
+        <div>大招武士刀 <strong id="ultText">100%</strong></div>
+        <div class="bar"><div id="ultBar" class="fill" style="width:100%;background:#46e6ff"></div></div>
+      </div>
+      <div class="panel" id="bossPanel" style="display:none;min-width:260px">
+        <div><strong>終極機甲武士 BOSS</strong></div>
+        <div class="bar"><div id="bossBar" class="fill" style="width:100%;background:#ff8c42"></div></div>
+        <div class="muted">高威脅目標已入場</div>
+      </div>
+      <div class="panel" style="text-align:right">
+        <div>波次 <strong id="waveText">1 / 4</strong></div>
+        <div>剩餘敵人 <strong id="enemyText">0</strong></div>
+        <div class="muted" id="stateText">步槍待命</div>
+      </div>
+    </div>
+    <div class="muted" style="text-align:center">
+      WASD 移動 · 空白鍵 二段跳 · E 勾爪 · C 滑鏟 · Shift 翻滾 · 左鍵 射擊/斬擊 · 右鍵 反彈 · Q 武士刀 · Esc 暫停
+    </div>
+  </div>
+
+  <div id="menuScreen">
+    <div class="menu-card">
+      <div class="badge">3D HIGH-MOBILITY PARKOUR SHOOTER</div>
+      <h1 id="menuTitle">生死瞬間</h1>
+      <div class="subtitle" id="menuDesc">
+        在空中勾爪、滑鏟、翻滾穿梭平台。抓準時機反彈子彈，累積能量召喚武士刀，撐過 4 波攻勢擊倒終極 Boss。
+      </div>
+      <div class="controls" id="controlsBox">
+        <div><strong>WASD</strong>：移動</div>
+        <div><strong>空白鍵</strong>：跳躍 / 二段跳</div>
+        <div><strong>E</strong>：勾爪（瞄準青色晶體）</div>
+        <div><strong>C / Shift</strong>：滑鏟 / 無敵翻滾</div>
+        <div><strong>左鍵</strong>：射擊 / 武士刀斬擊</div>
+        <div><strong>右鍵 / Q</strong>：反彈子彈 / 武士刀大招</div>
+      </div>
+      <div class="btn-row">
+        <button id="startBtn">開始遊戲</button>
+        <button id="toggleHelpBtn" class="secondary">隱藏操作</button>
+        <button id="restartBtn" class="secondary" style="display:none">重新開始</button>
+      </div>
+      <p class="muted" style="margin:12px 0 0">
+        《生死瞬間：霓虹勾爪跑酷》是免安裝瀏覽器 3D 射擊遊戲，支援勾爪移動、滑鏟跳躍、無敵翻滾、子彈反彈與武士刀大招。建議使用外接滑鼠遊玩。
+      </p>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://jsdelivr.net";
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1220);
+    scene.fog = new THREE.FogExp2(0x0b1220, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(78, innerWidth / innerHeight, 0.1, 220);
+    scene.add(camera);
+
+    function makeConcreteTextures() {
+      const c = document.createElement("canvas");
+      c.width = c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#2b3444";
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3600; i++) {
+        const v = 34 + ((i * 37) % 36);
+        g.fillStyle = `rgb(${v},${v + 6},${v + 16})`;
+        g.fillRect((i * 73) % 256, (i * 139) % 256, 3, 3);
+      }
+      g.strokeStyle = "rgba(130,210,255,0.16)";
+      g.lineWidth = 2;
+      g.strokeRect(2, 2, 252, 252);
+      const map = new THREE.CanvasTexture(c);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(3, 3);
+      return map;
+    }
+
+    const concreteMap = makeConcreteTextures();
+    scene.add(new THREE.HemisphereLight(0x8ec5ff, 0x161b26, 0.85));
+    const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+    sun.position.set(28, 48, 22);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -65;
+    sun.shadow.camera.right = sun.shadow.camera.top = 65;
+    scene.add(sun);
+
+    const platforms = [];
+    const grappleAnchors = [];
+    function addPlatform(x, y, z, w, h, d, color = 0x394559) {
+      const mat = new THREE.MeshStandardMaterial({
+        color, map: concreteMap, bumpMap: concreteMap, bumpScale: 0.08, roughness: 0.62, metalness: 0.25
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      scene.add(mesh);
+      platforms.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top: y + h / 2 });
+    }
+    function addAnchor(x, y, z) {
+      const mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.65),
+        new THREE.MeshStandardMaterial({ color: 0x46e6ff, emissive: 0x189ab4, emissiveIntensity: 1.5, roughness: 0.2 })
+      );
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      grappleAnchors.push(mesh.position);
+    }
+
+    addPlatform(0, -1, 0, 120, 2, 120, 0x263040);
+    [
+      [-16, 2.5, -12, 12, 5, 12], [16, 3.5, -14, 12, 7, 12], [0, 5, -28, 16, 10, 10],
+      [-24, 4, 14, 12, 8, 12], [24, 4.5, 14, 12, 9, 12], [0, 2, 24, 18, 4, 10]
+    ].forEach((p) => {
+      addPlatform(...p);
+      addAnchor(p[0], p[1] + p[4] / 2 + 5.5, p[2]);
+    });
+
+    const gunGroup = new THREE.Group();
+    const gunBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.14, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0x1b222e, metalness: 0.85, roughness: 0.25 })
+    );
+    gunBody.position.set(0.28, -0.24, -0.45);
+    gunGroup.add(gunBody);
+
+    const katanaGroup = new THREE.Group();
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.035, 0.08, 1.35),
+      new THREE.MeshStandardMaterial({ color: 0xbef8ff, emissive: 0x2de2ff, emissiveIntensity: 1.4, metalness: 0.9, roughness: 0.1 })
+    );
+    blade.position.set(0.34, -0.18, -0.78);
+    blade.rotation.set(0.25, 0.18, -0.35);
+    katanaGroup.add(blade);
+    katanaGroup.visible = false;
+    camera.add(gunGroup, katanaGroup);
+
+    const grappleLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineBasicMaterial({ color: 0x46e6ff })
+    );
+    grappleLine.visible = false;
+    scene.add(grappleLine);
+
+    const keys = new Set();
+    const state = {
+      playing: false, started: false, finished: false,
+      yaw: 0, pitch: 0,
+      pos: new THREE.Vector3(0, 1.8, 34), vel: new THREE.Vector3(),
+      grounded: false, jumps: 2,
