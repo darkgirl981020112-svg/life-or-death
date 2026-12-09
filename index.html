@@ -296,11 +296,23 @@ b.fromP = true; b.dmg *= 2.6; b.vel.copy(look).multiplyScalar(62); b.mesh.materi
 }
 if (rm) { scene.remove(b.mesh); bullets.splice(i, 1); }
 }
-if (s.hp <= 0) { s.playing = false; s.finished = true; document.exitPointerLock?.(); return showMenu("生死瞬間 · 戰敗"); }
-if (!enemies.length) {
-if (s.wave < s.maxWaves) startWave(s.wave + 1);
-else { s.playing = false; s.finished = true; document.exitPointerLock?.(); return showMenu("生死瞬間 · 通關"); }
+if (s.hp <= 0) {
+  s.playing = false;
+  s.finished = true;
+  document.exitPointerLock?.();
+  return showMenu("生死瞬間 · 戰敗");
 }
+if (!enemies.length) {
+  if (s.wave < s.maxWaves) {
+    startWave(s.wave + 1);
+  } else {
+    s.playing = false;
+    s.finished = true;
+    document.exitPointerLock?.();
+    return showMenu("生死瞬間 · 通關");
+  }
+}
+
 $("hpText").textContent = ${Math.max(0, Math.ceil(s.hp))}/${s.maxHp};
 $("hpBar").style.width = ${Math.max(0, (s.hp / s.maxHp) * 100)}%;
 $("lvText").textContent = s.lv;
