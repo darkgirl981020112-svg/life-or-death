@@ -100,7 +100,6 @@ const SkeletonUtils = await import(esm + "/three@" + ver + "/examples/jsm/utils/
     scene.background = new THREE.Color(0x141d2b);
     scene.fog = new THREE.FogExp2(0x141d2b, 0.011);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const camera = new THREE.PerspectiveCamera(76, innerWidth / innerHeight, 0.1, 240);
     scene.add(camera, new THREE.HemisphereLight(0xaad2ff, 0x202632, 0.7));
@@ -232,7 +231,6 @@ const grappleLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new
 grappleLine.visible = false;
 scene.add(grappleLine);
 const assets = { grunt: null, boss: null };
-const loader = new GLTFLoader();
 const ghRaw = ["https:/", "githubusercontent.com", "mrdoob", "three.js", "dev", "examples", "models", "gltf"].join("/");
 loader.load(ghRaw + "/Soldier.glb", (g) => { assets.grunt = g; }, undefined, () => {});
 loader.load(ghRaw + "/RobotExpressive/RobotExpressive.glb", (g) => { assets.boss = g; }, undefined, () => {});
@@ -260,15 +258,6 @@ g.scale.setScalar(sc);
 return { root: g, mixer: null };
 }
 function buildEnemyVisual(boss) {
-const src = boss ? assets.boss : assets.grunt;
-if (!src) return makeFallbackEnemy(boss);
-const clone = SkeletonUtils.clone(src.scene);
-clone.scale.setScalar(boss ? 0.95 : 1.05);
-clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-const mixer = new THREE.AnimationMixer(clone);
-const clip = src.animations.find((a) => /run|walk/i.test(a.name)) || src.animations[0];
-if (clip) mixer.clipAction(clip).play();
-return { root: clone, mixer };
 }
 const keys = new Set();
 const s = {
