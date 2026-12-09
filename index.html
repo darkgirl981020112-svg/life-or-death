@@ -1,139 +1,112 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>生死瞬間｜3D 跑酷競技場</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生死瞬間｜Browser FPS</title>
 <style>
-:root{--cyan:#65eaff;--panel:rgba(5,12,22,.82);--line:rgba(101,234,255,.32)}
-*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b12;color:#eaf6ff;font-family:Inter,"Noto Sans TC",system-ui,sans-serif}
-canvas{display:block}#hud{position:fixed;inset:0;display:none;pointer-events:none;padding:18px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0005}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.stats{min-width:220px}.right{text-align:right;min-width:150px}.bar{height:7px;border-radius:9px;background:#ffffff20;overflow:hidden;margin:5px 0 8px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#29d7ef,#a0f8ff)}#hpFill{background:linear-gradient(90deg,#ff526e,#ff9b72)}#xpFill{background:linear-gradient(90deg,#ffc65b,#fff0a5)}#bossPanel{display:none;min-width:220px}.bottom{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:10px;align-items:end}.weaponBox{min-width:210px}.ammo{font-size:25px;font-weight:800;letter-spacing:.04em}.hint{font-size:12px;color:#9eb6cb;line-height:1.6;text-align:center;margin-top:9px}
-#crosshair{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);display:none;pointer-events:none}#crosshair:before,#crosshair:after{content:"";position:absolute;background:#eaffff;box-shadow:0 0 7px #64eaff}#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}
-#minimap{position:fixed;right:18px;top:112px;width:218px;padding:9px;border:1px solid rgba(101,234,255,.35);border-radius:12px;background:rgba(5,12,22,.84);backdrop-filter:blur(8px);box-shadow:0 8px 30px #0006;pointer-events:none}
-.mapHead{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.12em;color:#bdefff;margin:0 2px 7px}
-#radarStatus{color:#65eaff;font-size:9px}
-#radarCanvas{display:block;width:198px;height:198px;border-radius:7px;background:#10212b}
-.mapLegend{display:flex;justify-content:space-around;margin-top:7px;color:#a9bfd2;font-size:10px}
-.mapLegend span{display:flex;align-items:center;gap:4px}
-.mapLegend i{display:inline-block;width:7px;height:7px;border-radius:50%}
-.playerDot{background:#65eaff;box-shadow:0 0 7px #65eaff}.enemyDot{background:#ff5368}.bossDot{background:#ffb15c}
-#toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);padding:9px 15px;background:#061321dc;border:1px solid var(--line);border-radius:8px;color:var(--cyan);opacity:0;transition:opacity .2s;pointer-events:none}
-.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#15354cbb,#050912f2 72%)}.card{width:min(680px,96vw);max-height:90vh;overflow:auto;padding:26px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(145deg,#0d1a29f2,#060b14f5);box-shadow:0 25px 90px #000a;text-align:center}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.25em}.card h1{font-size:clamp(30px,6vw,52px);margin:8px 0}.desc{color:#a9bfd2;line-height:1.7}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0;text-align:left}.tile{padding:13px;border:1px solid #8abbd42b;border-radius:10px;background:#ffffff08}.tile strong{color:#fff}.tile small{display:block;color:#9eb6cb;margin-top:5px;line-height:1.5}button{border:0;border-radius:8px;padding:12px 20px;font-weight:800;cursor:pointer;margin:4px;color:#06121b;background:var(--cyan)}button.secondary{background:#ffffff18;color:#eaf6ff;border:1px solid #ffffff24}button:disabled{opacity:.35;cursor:not-allowed}.weapon.active{border-color:var(--cyan);background:#65eaff16}.weapon{color:#eaf6ff;width:100%;text-align:left;background:#ffffff09;border:1px solid #8abbd42b}.foot{font-size:11px;color:#7f98ae;margin-top:12px}
-@media(max-width:650px){#minimap{top:104px;right:8px;width:156px;padding:6px}#radarCanvas{width:142px;height:142px}.mapHead{font-size:8px}.mapLegend{font-size:8px}#hud{padding:9px}.stats{min-width:150px}.panel{padding:8px 9px}.right{min-width:105px}.bottom{bottom:8px}.weaponBox{min-width:170px}.grid{grid-template-columns:1fr}.hint{font-size:10px}}
-</style></head><body>
-<div id="hud">
- <div class="top">
-  <div class="panel stats"><div>生命 <b id="hpText">100 / 100</b>　·　LV <b id="lvText">1</b></div><div class="bar"><div id="hpFill" class="fill"></div></div><div>同步能量 <b id="xpText">0 / 50</b></div><div class="bar"><div id="xpFill" class="fill"></div></div><div>移動狀態：<b id="stateText">待命</b></div></div>
-  <div id="bossPanel" class="panel"><b id="bossName">守門者</b><div class="bar"><div id="bossFill" class="fill" style="background:#ff965e"></div></div></div>
-  <div class="panel right"><div>區域 <b id="stageText">01</b></div><div>清除 <b id="killText">0 / 6</b></div><div id="mapText" style="color:#65eaff;font-size:12px">廢棄工業區</div></div>
- </div>
- <div class="bottom"><div class="panel weaponBox"><div id="weaponName">脈衝核心</div><div class="ammo"><span id="ammoText">24</span> <span style="color:#8297aa;font-size:14px">/ <span id="reserveText">96</span></span></div><div style="height:4px;background:#ffffff1c;border-radius:8px;overflow:hidden"><div id="reloadFill" style="height:100%;width:0;background:#65eaff"></div></div></div></div>
- <div class="hint" style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);white-space:nowrap">WASD 移動 · 空白跳躍/二段跳 · E 勾爪 · C 滑鏟 · Shift 翻滾 · 左鍵啟動 · R 重整 · 1–4 切換裝備 · 右鍵防護脈衝 · Esc 暫停</div>
-</div><div id="minimap" aria-label="戰術小地圖">
- <div class="mapHead"><b>TACTICAL MAP</b><span id="radarStatus">RADAR · LIVE</span></div>
- <canvas id="radarCanvas" width="240" height="240"></canvas>
- <div class="mapLegend"><span><i class="playerDot"></i>玩家</span><span><i class="enemyDot"></i>敵人</span><span><i class="bossDot"></i>BOSS</span></div>
+:root{--accent:#d7b56d;--panel:rgba(12,16,19,.92);--line:rgba(220,225,225,.22);--text:#e9eceb}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b0d;color:var(--text);font-family:Arial,"Noto Sans TC",sans-serif}
+canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}
+#cross:before,#cross:after{content:"";position:absolute;background:#f3f1df;box-shadow:0 0 4px #000}
+#cross:before{width:2px;height:18px;left:8px}#cross:after{height:2px;width:18px;top:8px}
+#stats{position:absolute;left:22px;bottom:22px;background:rgba(0,0,0,.45);padding:10px 14px;border-left:3px solid var(--accent);font-size:14px;line-height:1.65}
+#ammo{position:absolute;right:28px;bottom:22px;text-align:right;background:rgba(0,0,0,.5);padding:10px 16px;border-right:3px solid var(--accent);min-width:145px}
+#ammo.left{left:28px;right:auto;text-align:left;border-right:0;border-left:3px solid var(--accent)}
+#ammo .count{font-size:30px;font-weight:700;letter-spacing:2px}#ammo small{color:#b9c0bf}
+#hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:12px;color:#c6cecc;text-shadow:0 1px 3px #000}
+#reloadMsg{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-weight:bold;letter-spacing:2px;color:#f4d48e;text-shadow:0 2px 5px #000}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,rgba(5,8,10,.94),rgba(15,20,22,.82)),radial-gradient(circle at 70% 30%,#303a3b,#090d0f);z-index:5}
+.panel{width:min(560px,92vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 70px #000;padding:28px}
+h1{margin:0;color:#f2eee3;font-size:clamp(34px,7vw,58px);letter-spacing:5px} .sub{color:var(--accent);letter-spacing:3px;font-size:12px;margin:8px 0 24px}
+button{background:#b99a60;color:#101315;border:0;padding:12px 18px;font-weight:700;letter-spacing:1px;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#30383a;color:#e7e9e7;border:1px solid #657071}button:hover{filter:brightness(1.15)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:13px 0;font-size:14px}
+input[type=range]{width:170px;accent-color:var(--accent)}select{background:#222a2c;color:#eee;border:1px solid #697476;padding:7px}
+#settings{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
+.note{font-size:12px;color:#aab2b0;line-height:1.6;margin-top:15px}
+#damage{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(160,25,20,0);z-index:2}
+</style>
+</head>
+<body>
+<div id="menu"><div class="panel">
+<h1>生死瞬間</h1><div class="sub">TACTICAL PARKOUR // BROWSER FPS</div>
+<div id="menuTitle">準備進入訓練區</div>
+<button id="start">開始遊戲</button><button class="secondary" id="resume" style="display:none">繼續遊戲</button><button class="secondary" id="reset">重製人偶</button>
+<div id="settings">
+<strong>遊戲設定</strong>
+<div class="row"><label for="ammoPos">彈藥 UI 位置</label><select id="ammoPos"><option value="right">右下角</option><option value="left">左下角</option></select></div>
+<div class="row"><label for="sfxVol">音效音量</label><input id="sfxVol" type="range" min="0" max="100" value="65"><span id="sfxVal">65%</span></div>
+<div class="row"><label for="musicVol">背景音樂</label><input id="musicVol" type="range" min="0" max="100" value="25"><span id="musicVal">25%</span></div>
 </div>
-<div id="crosshair"></div><div id="toast"></div>
-<div id="menu" class="modal"><div class="card"><div class="eyebrow">PARKOUR COMBAT SIMULATION</div><h1 id="menuTitle">生死瞬間</h1><p id="menuDesc" class="desc">穿越多層工業設施，在高速移動中完成區域挑戰。</p><div class="grid"><div class="tile"><strong>動態場景</strong><small>工業設施、雨夜街區、地下反應爐輪替登場。</small></div><div class="tile"><strong>跑酷系統</strong><small>二段跳、勾爪、滑鏟、翻滾與立體路線。</small></div><div class="tile"><strong>裝備模組</strong><small>四種科幻能量模組，可逐步解鎖與切換。</small></div><div class="tile"><strong>動態音景</strong><small>程序生成環境音、節奏背景音樂與操作音效。</small></div></div><button id="startBtn">開始遊戲</button><button id="resumeBtn" class="secondary" style="display:none">繼續</button><div class="foot">建議使用桌面版 Chrome · 點擊開始後可使用滑鼠控制視角</div></div></div>
-<div id="armory" class="modal" style="display:none"><div class="card"><div class="eyebrow">LOADOUT TERMINAL</div><h1>裝備整備站</h1><p id="armoryDesc" class="desc">選擇已解鎖的能量模組，準備進入下一區域。</p><div id="weaponGrid" class="grid"></div><button id="nextBtn">進入下一區域</button></div></div>
+<div class="note">操作：WASD 移動・滑鼠瞄準・左鍵射擊・R 換彈・空白鍵跳躍・Shift 衝刺・Esc 暫停。<br>此為可直接試玩的獨立原型；音效與音樂由瀏覽器即時合成。</div>
+</div></div>
+<div id="hud"><div id="cross"></div><div id="stats">生命 <b id="hp">100</b><br>目標 <b id="kills">0</b><br>區域 <b>訓練場 A</b></div><div id="ammo"><small>RIFLE / 5.56 GAME PROP</small><div class="count"><span id="mag">30</span><small> / </small><span id="reserve">120</span></div><small id="ammoStatus">READY</small></div><div id="hint">WASD 移動　R 換彈　左鍵射擊　Esc 暫停</div><div id="reloadMsg"></div></div>
+<div id="damage"></div>
 <script type="module">
-const THREE = await import('https://esm.sh/three@0.170.0');
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x101923);scene.fog=new THREE.FogExp2(0x101923,.009);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,260);scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xb9dcff,0x1c2028,1.15));const sun=new THREE.DirectionalLight(0xffe7c5,2.0);sun.position.set(30,48,20);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;scene.add(sun);
-// Procedural, locally generated surface textures: no external image dependency.
-function makeTexture(kind){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');let base=kind==='metal'?'#343e49':kind==='hazard'?'#555044':kind==='tile'?'#343d48':'#555b62';x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<11000;i++){const v=Math.random()*65-32;x.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/250})`;x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3)}if(kind==='tile'){x.strokeStyle='#a5b0b733';x.lineWidth=3;for(let y=0;y<512;y+=64){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke()}for(let xx=0;xx<512;xx+=64){x.beginPath();x.moveTo(xx,0);x.lineTo(xx,512);x.stroke()}}if(kind==='hazard'){x.strokeStyle='#d7ad48';x.lineWidth=22;for(let i=-512;i<1024;i+=72){x.beginPath();x.moveTo(i,0);x.lineTo(i+512,512);x.stroke()}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}
-const tex={concrete:makeTexture('concrete'),metal:makeTexture('metal'),hazard:makeTexture('hazard'),tile:makeTexture('tile')};
-const mats={concrete:new THREE.MeshStandardMaterial({map:tex.concrete,roughness:.94}),metal:new THREE.MeshStandardMaterial({map:tex.metal,roughness:.5,metalness:.72}),hazard:new THREE.MeshStandardMaterial({map:tex.hazard,roughness:.78,metalness:.25}),tile:new THREE.MeshStandardMaterial({map:tex.tile,roughness:.86})};
-const world=new THREE.Group();scene.add(world);let platforms=[],anchors=[],enemies=[],shots=[],decor=[];let mapIndex=-1;
-const maps=[{name:'廢棄工業區',bg:0x172432,fog:0x172432,accent:0x42cde5},{name:'雨夜高架街區',bg:0x111a2a,fog:0x111a2a,accent:0x9b7bff},{name:'地下反應爐',bg:0x211b25,fog:0x211b25,accent:0xff985c}];
-function box(parent,x,y,z,w,h,d,mat,collide=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);if(collide)platforms.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,top:y+h/2,wall:true});return m}
-function cylinder(parent,x,y,z,r1,r2,h,mat,rot=0){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),mat);m.position.set(x,y,z);m.rotation.z=rot;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function clearWorld(){while(world.children.length){const o=world.children.pop();o.parent=null}platforms=[];anchors=[];decor=[];for(const e of enemies)scene.remove(e.root);enemies=[];for(const b of shots)scene.remove(b.mesh);shots=[]}
-function buildMap(stage){clearWorld();mapIndex=Math.floor((stage-1)/2)%maps.length;const cfg=maps[mapIndex];scene.background.setHex(cfg.bg);scene.fog.color.setHex(cfg.fog);scene.fog.density=.0085+(mapIndex*.0012);const floorMat=mapIndex===1?mats.tile:mapIndex===2?mats.hazard:mats.concrete;box(world,0,-1,0,124,2,124,floorMat,false);
-// Perimeter walls and layered architecture.
-box(world,0,7,-61,124,16,2,mats.metal);box(world,0,7,61,124,16,2,mats.metal);box(world,-61,7,0,2,16,124,mats.metal);box(world,61,7,0,2,16,124,mats.metal);
-const layouts=[ [[-18,2.5,-14,13,5,12],[17,3,-16,14,6,12],[0,5,-34,18,10,9],[-27,3,15,12,6,15],[27,4,17,13,8,13],[0,2,29,18,4,10]], [[-22,2,-18,17,4,10],[20,3,-22,15,6,12],[0,6,-35,18,12,10],[-28,4,16,13,8,14],[25,2,17,18,4,10],[0,5,28,14,10,12]], [[-20,4,-17,14,8,14],[19,5,-18,16,10,12],[0,2,-35,22,4,10],[-27,2,17,12,4,18],[26,5,15,14,10,14],[0,7,31,20,14,10]] ];
-layouts[mapIndex].forEach((p,i)=>{box(world,p[0],p[1],p[2],p[3],p[4],p[5],i%2?mats.metal:floorMat);const a=new THREE.Mesh(new THREE.OctahedronGeometry(.62),new THREE.MeshStandardMaterial({color:cfg.accent,emissive:cfg.accent,emissiveIntensity:1.8,metalness:.4,roughness:.2}));a.position.set(p[0],p[1]+p[4]/2+5,p[2]);world.add(a);anchors.push(a.position)});
-// Dense environmental dressing: columns, pipes, vents, rails, lamps, crates and catwalks.
-for(let i=0;i<16;i++){const side=i%4, t=Math.floor(i/4),x=side<2?(side===0?-48:48):-34+t*22,z=side>=2?(side===2?-48:48):-34+t*22;box(world,x,4,z,2,8,2,mats.metal,false);box(world,x,8.2,z,4,.35,4,mats.hazard,false);cylinder(world,x+2,5,z+1,.18,.18,7,mats.metal,Math.PI/2)}
-for(let i=0;i<22;i++){const x=-48+(i%6)*19,z=-42+Math.floor(i/6)*26;box(world,x,.7,z,3,1.4,3,i%3===0?mats.hazard:mats.metal,false);box(world,x,.15,z,3.4,.2,3.4,mats.metal,false);if(i%2===0){box(world,x,3.8,z,5,.18,.18,mats.metal,false);const lamp=new THREE.PointLight(cfg.accent,1.5,12);lamp.position.set(x,3.5,z);world.add(lamp)}}
-for(let i=0;i<12;i++){const z=-48+i*8;box(world,-10,10,z, .35,.35,20,mats.metal,false);box(world,10,10,z,.35,.35,20,mats.metal,false)}
-// Catwalk rails and suspended light bars add readable depth.
-for(const z of [-28,0,28]){box(world,-42,5,z,20,.35,.5,mats.hazard,false);box(world,42,5,z,20,.35,.5,mats.hazard,false);box(world,0,13,z,34,.25,.25,mats.metal,false)}
-const light=new THREE.PointLight(cfg.accent,2.2,55);light.position.set(0,14,0);world.add(light);
-$('mapText').textContent=cfg.name;}
-function resolveWalls(pos,feet,r){for(const p of platforms){if(feet>=p.top-.12)continue;const cx=THREE.MathUtils.clamp(pos.x,p.minX,p.maxX),cz=THREE.MathUtils.clamp(pos.z,p.minZ,p.maxZ),dx=pos.x-cx,dz=pos.z-cz,d2=dx*dx+dz*dz;if(d2<r*r&&d2>1e-5){const d=Math.sqrt(d2);pos.x+=dx/d*(r-d);pos.z+=dz/d*(r-d)}}pos.x=THREE.MathUtils.clamp(pos.x,-57,57);pos.z=THREE.MathUtils.clamp(pos.z,-57,57)}
-// Fictional energy modules: deliberately stylized, not replicas of real-world firearms.
-const modules=[{id:'pulse',name:'脈衝核心',desc:'穩定單發能量脈衝',mag:24,reserve:120,rate:.22,damage:24,spread:.006,auto:false,color:0x63eaff},{id:'scatter',name:'星簇散射器',desc:'短距離多枚光晶散射',mag:8,reserve:48,rate:.7,damage:11,pellets:5,spread:.07,auto:false,color:0xffc36b},{id:'stream',name:'連續光流器',desc:'按住啟動即可連續輸出',mag:48,reserve:240,rate:.075,damage:8,spread:.025,auto:true,color:0x9bffba},{id:'lance',name:'精準光矛',desc:'高能量、低頻率精準輸出',mag:30,reserve:150,rate:.12,damage:19,spread:.009,auto:true,color:0xb49cff}];
-const toolRoot=new THREE.Group();toolRoot.position.set(.34,-.3,-.55);camera.add(toolRoot);function solid(w,h,d,col,x,y,z,metal=.7){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,metalness:metal,roughness:.32,emissive:col,emissiveIntensity:.06}));m.position.set(x,y,z);m.castShadow=true;toolRoot.add(m);return m}
-solid(.22,.18,.52,0x253546,0,-.02,0);solid(.16,.12,.2,0x5b7b8d,0,.1,-.13);const emitter=new THREE.Mesh(new THREE.TorusGeometry(.095,.025,8,20),new THREE.MeshBasicMaterial({color:0x65eaff}));emitter.position.set(0,.02,-.29);toolRoot.add(emitter);const forearm=solid(.19,.2,.34,0x344454,-.16,-.17,.19);const toolGlow=new THREE.PointLight(0x65eaff,.45,2);toolGlow.position.set(0,.02,-.4);toolRoot.add(toolGlow);
-
-const radar=$('radarCanvas'),radarCtx=radar.getContext('2d');
-function drawRadar(){
- const c=radarCtx,w=radar.width,h=radar.height,cx=w/2,cy=h/2,scale=1.72;
- c.clearRect(0,0,w,h);c.fillStyle='#10212b';c.fillRect(0,0,w,h);
- c.strokeStyle='rgba(105,180,205,.18)';c.lineWidth=1;
- for(let r=36;r<=108;r+=36){c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke()}
- c.beginPath();c.moveTo(cx,0);c.lineTo(cx,h);c.moveTo(0,cy);c.lineTo(w,cy);c.stroke();
- // Draw walls and walkable-block outlines using the same world coordinates as collision.
- c.fillStyle='rgba(151,174,183,.48)';c.strokeStyle='rgba(190,220,226,.45)';
- for(const p of platforms){
-   const x=cx+p.minX*scale,z=cy+p.minZ*scale,ww=(p.maxX-p.minX)*scale,hh=(p.maxZ-p.minZ)*scale;
-   if(x+ww<0||z+hh<0||x>w||z>h)continue;
-   c.fillRect(x,z,ww,hh);c.strokeRect(x,z,ww,hh);
- }
- // Enemy pings are intentionally range-limited to keep the radar useful rather than omniscient.
- for(const e of enemies){
-   const dx=e.root.position.x-state.pos.x,dz=e.root.position.z-state.pos.z,dist=Math.hypot(dx,dz);
-   if(dist>48)continue;
-   const ex=cx+dx*scale,ey=cy+dz*scale;
-   if(ex<5||ex>w-5||ey<5||ey>h-5)continue;
-   c.fillStyle=e.boss?'#ffb15c':'#ff5368';c.beginPath();c.arc(ex,ey,e.boss?6:4,0,Math.PI*2);c.fill();
-   if(e.boss){c.strokeStyle='#ffb15c';c.lineWidth=2;c.beginPath();c.arc(ex,ey,10,0,Math.PI*2);c.stroke()}
- }
- // Player arrow points in the current view direction.
- c.save();c.translate(cx,cy);c.rotate(state.yaw);
- c.fillStyle='#65eaff';c.strokeStyle='#eaffff';c.lineWidth=1.5;
- c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();c.restore();
- c.strokeStyle='rgba(101,234,255,.16)';c.beginPath();c.arc(cx,cy,108,0,Math.PI*2);c.stroke();
+let scene,camera,renderer,clock,player,weapon,ammo=30,reserve=120,hp=100,kills=0,playing=false,reloading=false,reloadStart=0,reloadDuration=1.65,lastShot=0,velocityY=0,onGround=true;
+const keys={};let enemies=[],obstacles=[],audioCtx=null,masterSfx=null,masterMusic=null,musicNodes=[],lastStep=0;
+const arena={minX:-34,maxX:34,minZ:-42,maxZ:42};
+function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();masterSfx=audioCtx.createGain();masterSfx.gain.value=+$('sfxVol').value/100;masterSfx.connect(audioCtx.destination);masterMusic=audioCtx.createGain();masterMusic.gain.value=+$('musicVol').value/100;masterMusic.connect(audioCtx.destination);startMusic();}
+function tone(freq,dur,type='sine',vol=.15,slide=0){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),audioCtx.currentTime+dur);g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(masterSfx);o.start();o.stop(audioCtx.currentTime+dur);}
+function noise(dur=.12,vol=.13,filter=900){if(!audioCtx)return;const n=Math.floor(audioCtx.sampleRate*dur),b=audioCtx.createBuffer(1,n,audioCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=filter;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(masterSfx);s.start();}
+function startMusic(){if(!audioCtx)return;const notes=[110,146.8,164.8,130.8];let i=0;setInterval(()=>{if(!audioCtx||!masterMusic)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=notes[i++%notes.length];g.gain.value=.08;o.connect(g);g.connect(masterMusic);o.start();g.gain.setTargetAtTime(.001,audioCtx.currentTime+.1,.5);o.stop(audioCtx.currentTime+2.2);},1800);}
+function build(){
+scene=new THREE.Scene();scene.background=new THREE.Color(0x89908e);scene.fog=new THREE.Fog(0x89908e,35,105);
+camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,180);camera.position.set(0,1.7,27);
+renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcbd5d5,0x343b3b,2));const sun=new THREE.DirectionalLight(0xffe3bd,2.1);sun.position.set(-18,30,15);sun.castShadow=true;scene.add(sun);
+const concrete=new THREE.MeshStandardMaterial({color:0x666d6b,roughness:.95}),dark=new THREE.MeshStandardMaterial({color:0x242b2d,roughness:.7}),metal=new THREE.MeshStandardMaterial({color:0x555e60,metalness:.72,roughness:.35}),yellow=new THREE.MeshStandardMaterial({color:0xb69a55,roughness:.8});
+const floor=new THREE.Mesh(new THREE.BoxGeometry(75,1,90),concrete);floor.position.set(0,-.5,0);floor.receiveShadow=true;scene.add(floor);
+function box(x,y,z,w,h,d,mat=concrete){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push({x,z,w,d,h});return m;}
+for(let x of [-37.5,37.5])box(x,5,0,1,10,90,dark);
+for(let z of [-45,45])box(0,5,z,75,10,1,dark);
+for(let i=0;i<10;i++){let x=(i%5-2)*12,z=-25+Math.floor(i/5)*35;box(x,2.1,z,5,4.2,5,i%2?dark:concrete);box(x,4.35,z,5.3,.25,5.3,metal);}
+for(let i=0;i<7;i++){let z=-34+i*11;box(-20,3,z,9,6,1.1,metal);box(20,3,z,9,6,1.1,metal);}
+for(let i=0;i<12;i++){let x=-30+i*5.4;box(x,.12,-43,2,.24,.4,yellow);}
+for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,8,10),metal);p.position.set(-29+i*11,4,-37);scene.add(p);}
+player=new THREE.Group();player.position.set(0,0,27);scene.add(player);player.add(camera);camera.position.set(0,1.65,0);
+makeWeapon();spawnEnemies();clock=new THREE.Clock();animate();
 }
-
-let state={mode:'menu',started:false,yaw:0,pitch:0,pos:new THREE.Vector3(0,1.75,48),vel:new THREE.Vector3(),grounded:false,jumps:2,slide:0,roll:0,rollDir:new THREE.Vector3(),grap:null,grapT:0,parry:0,parryCd:0,fireCd:0,recoil:0,flash:0,hp:100,maxHp:100,lv:1,xp:0,nextXp:50,stage:1,kills:0,quota:6,spawnCd:.5,unlocked:1,module:0,ammo:24,reserve:120,reloading:false,reloadT:0};const keys=new Set();let fireHeld=false,last=performance.now();
-let audio=null,musicTimer=null,musicOn=false;function initAudio(){if(audio)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();audio.resume();const master=audio.createGain();master.gain.value=.18;master.connect(audio.destination);const bass=audio.createOscillator(),bassGain=audio.createGain();bass.type='triangle';bass.frequency.value=55;bassGain.gain.value=.06;bass.connect(bassGain).connect(master);bass.start();const pad=audio.createOscillator(),padGain=audio.createGain();pad.type='sawtooth';pad.frequency.value=110;padGain.gain.value=.018;pad.connect(padGain).connect(master);pad.start();const notes=[110,130.81,146.83,164.81,130.81,98];let ni=0;musicTimer=setInterval(()=>{if(!audio||audio.state!=='running')return;const t=audio.currentTime;pad.frequency.setTargetAtTime(notes[ni++%notes.length],t,.12);bass.frequency.setTargetAtTime(notes[(ni+2)%notes.length]/2,t,.2)},720);musicOn=true;}
-function tone(freq,dur=.08,type='sine',vol=.08){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}function sfx(kind){if(kind==='fire')tone(250+Math.random()*100,.07,'sawtooth',.035);if(kind==='reload'){tone(440,.08,'triangle',.04);setTimeout(()=>tone(660,.1,'triangle',.04),160)}if(kind==='hit')tone(90,.16,'square',.05);if(kind==='jump')tone(520,.06,'sine',.035);if(kind==='grapple')tone(780,.13,'sine',.045)}
-function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1400)}
-function makeEnemy(kind){const g=new THREE.Group(),c=kind==='boss'?0xff754f:kind==='runner'?0xb77cff:kind==='tank'?0xc98a4e:0x6e9ba8;const armor=new THREE.MeshStandardMaterial({color:c,metalness:.72,roughness:.34}),dark=new THREE.MeshStandardMaterial({color:0x18222e,metalness:.6,roughness:.48}),eye=new THREE.MeshStandardMaterial({color:0x76f4ff,emissive:0x28d8ff,emissiveIntensity:2});const body=new THREE.Mesh(new THREE.CapsuleGeometry(kind==='boss'?.72:.36,kind==='boss'?1.3:.65,5,8),armor);body.position.y=kind==='boss'?1.75:1.05;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(kind==='boss'?.48:.28,12,10),dark);head.position.y=kind==='boss'?2.75:1.72;g.add(head);const visor=new THREE.Mesh(new THREE.BoxGeometry(kind==='boss'?.62:.4,.1,.08),eye);visor.position.set(0,head.position.y,.25);g.add(visor);for(let side of [-1,1]){const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.12,kind==='boss'?.85:.52,4,6),dark);limb.position.set(side*(kind==='boss'?.72:.34),.65,0);limb.rotation.z=side*.12;g.add(limb)}const core=new THREE.Mesh(new THREE.OctahedronGeometry(kind==='boss'?.32:.17),eye);core.position.set(0,1.1,.37);g.add(core);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.scale.setScalar(kind==='boss'?1.45:kind==='tank'?1.2:1);return {root:g,limbs:g.children.filter((o,i)=>i>=3&&i<=4),core,kind}}
-function spawnEnemy(boss=false){const kind=boss?'boss':['runner','grunt','tank'][Math.floor(Math.random()*3)],vis=makeEnemy(kind),a=Math.random()*Math.PI*2,d=25+Math.random()*23;vis.root.position.set(Math.cos(a)*d,0,Math.sin(a)*d);scene.add(vis.root);const mult=1+(state.stage-1)*.12,hp=(boss?520:kind==='tank'?110:kind==='runner'?44:64)*mult;enemies.push({...vis,boss,r:boss?1.7:kind==='tank'?1.05:.7,hp,maxHp:hp,speed:boss?3.4:kind==='runner'?6.2:kind==='tank'?2.5:3.7,attack:1+Math.random()});}
-function beginStage(n){state.stage=n;state.kills=0;state.quota=n%5===0?1:5+Math.min(13,n);state.spawnCd=.7;state.pos.set(0,1.75,48);state.vel.set(0,0,0);state.hp=state.maxHp;buildMap(n);if(n%5===0)spawnEnemy(true);else for(let i=0;i<Math.min(4,state.quota);i++)spawnEnemy();$('stageText').textContent=String(n).padStart(2,'0');$('killText').textContent=`0 / ${state.quota}`;}
-function current(){return modules[state.module]}function syncModule(){const m=current();state.ammo=Math.min(state.ammo||m.mag,m.mag);state.reserve=state.reserve||m.reserve;$('weaponName').textContent=m.name;toolGlow.color.setHex(m.color);emitter.material.color.setHex(m.color);updateHud()}
-function shoot(){const m=current();if(state.reloading||state.ammo<=0){if(state.ammo<=0)toast('能量匣已耗盡，按 R 重整');return}state.ammo--;state.fireCd=m.rate;state.recoil=1;state.flash=.06;const origin=camera.getWorldPosition(new THREE.Vector3());const count=m.pellets||1;for(let i=0;i<count;i++){const dir=new THREE.Vector3((Math.random()-.5)*m.spread,(Math.random()-.5)*m.spread,-1).normalize().applyEuler(new THREE.Euler(state.pitch,state.yaw,0,'YXZ'));const mesh=new THREE.Mesh(new THREE.SphereGeometry(.095,8,8),new THREE.MeshBasicMaterial({color:m.color}));mesh.position.copy(origin).addScaledVector(dir,.7);scene.add(mesh);shots.push({mesh,vel:dir.multiplyScalar(82),life:1.8,player:true,damage:m.damage})}sfx('fire');updateHud()}
-function reload(){const m=current();if(state.reloading||state.ammo===m.mag||state.reserve<=0)return;state.reloading=true;state.reloadT=1.35;sfx('reload');toast('能量匣重整中…')}
-function finishReload(){const m=current(),need=m.mag-state.ammo,take=Math.min(need,state.reserve);state.ammo+=take;state.reserve-=take;state.reloading=false;state.reloadT=0;updateHud();toast('能量匣已完成重整')}
-function fireLoop(dt){state.fireCd=Math.max(0,state.fireCd-dt);if(fireHeld&&state.mode==='play'&&state.fireCd<=0){const m=current();if(m.auto||!state.mouseDownLast)shoot();else if(!m.auto&&state.fireCd<=0)shoot()}state.mouseDownLast=fireHeld}
-function updateHud(){const m=current();$('hpText').textContent=`${Math.max(0,Math.ceil(state.hp))} / ${state.maxHp}`;$('hpFill').style.width=Math.max(0,state.hp/state.maxHp*100)+'%';$('lvText').textContent=state.lv;$('xpText').textContent=`${state.xp} / ${state.nextXp}`;$('xpFill').style.width=state.xp/state.nextXp*100+'%';$('ammoText').textContent=state.reloading?'重整…':state.ammo;$('reserveText').textContent=state.reserve;$('reloadFill').style.width=state.reloading?((1-state.reloadT/1.35)*100)+'%':'0%';$('stateText').textContent=state.reloading?'能量重整':state.grap?'勾爪牽引':state.slide>0?'滑鏟中':state.roll>0?'翻滾中':state.parry>0?'防護脈衝':'移動中';$('killText').textContent=`${state.kills} / ${state.quota}`;}
-function menu(title,desc,button='開始遊戲',resume=false){state.mode='menu';fireHeld=false;document.exitPointerLock?.();$('armory').style.display='none';$('hud').style.display='none';$('crosshair').style.display='none';$('menu').style.display='flex';$('menuTitle').textContent=title;$('menuDesc').textContent=desc;$('startBtn').textContent=button;$('resumeBtn').style.display=resume?'inline-block':'none'}function play(){state.mode='play';$('menu').style.display='none';$('armory').style.display='none';$('hud').style.display='block';$('crosshair').style.display='block';try{renderer.domElement.requestPointerLock?.()}catch(e){toast('滑鼠鎖定不可用：可點擊畫面後操作')}updateHud();drawRadar()}
-function reset(){state.started=true;state.yaw=0;state.pitch=0;state.lv=1;state.xp=0;state.nextXp=50;state.maxHp=100;state.hp=100;state.unlocked=1;state.module=0;state.ammo=modules[0].mag;state.reserve=modules[0].reserve;state.reloading=false;state.slide=state.roll=state.parry=state.parryCd=state.fireCd=0;beginStage(1);syncModule()}
-function openArmory(){state.mode='armory';fireHeld=false;document.exitPointerLock?.();$('hud').style.display='none';$('crosshair').style.display='none';$('armory').style.display='flex';if(state.unlocked<modules.length){state.unlocked++;state.module=state.unlocked-1;state.ammo=modules[state.module].mag;state.reserve=modules[state.module].reserve}syncModule();$('armoryDesc').textContent=`第 ${state.stage} 區完成。選擇已解鎖的模組。`;const grid=$('weaponGrid');grid.innerHTML='';modules.forEach((m,i)=>{const b=document.createElement('button');b.className='weapon'+(i===state.module?' active':'');b.disabled=i>=state.unlocked;b.innerHTML=`<b>${m.name}</b><small style="display:block;color:#a9bfd2;margin-top:5px">${i<state.unlocked?m.desc:'完成更多區域解鎖'}</small>`;b.onclick=()=>{state.module=i;state.ammo=m.mag;state.reserve=m.reserve;grid.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('active',j===i));syncModule()};grid.appendChild(b)})}
-$('startBtn').onclick=()=>{initAudio();if(!state.started||state.hp<=0)reset();play()};$('resumeBtn').onclick=()=>{initAudio();play()};$('nextBtn').onclick=()=>{beginStage(state.stage+1);state.ammo=current().mag;state.reserve=current().reserve;play()};
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===renderer.domElement&&state.mode==='menu'&&state.started)play();else if(document.pointerLockElement!==renderer.domElement&&state.mode==='play')menu('暫停','目前進度已保留。','繼續遊戲',true)});
-addEventListener('mousemove',e=>{if(state.mode!=='play'||document.pointerLockElement!==renderer.domElement)return;state.yaw-=e.movementX*.0022;state.pitch=THREE.MathUtils.clamp(state.pitch-e.movementY*.0022,-1.42,1.42)});
-addEventListener('mousedown',e=>{if(state.mode!=='play')return;if(e.button===0){fireHeld=true;state.mouseDownLast=false;if(!current().auto&&state.fireCd<=0)shoot()}if(e.button===2&&state.parryCd<=0){state.parry=.3;state.parryCd=.8;tone(900,.1,'sine',.04)}});addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.repeat)return;keys.add(e.code);if(state.mode!=='play')return;if(e.code==='Space'&&state.jumps>0){state.vel.y=state.slide>0?13:11;state.jumps--;state.grounded=false;sfx('jump')}if(e.code==='KeyR')reload();
-if(e.code.startsWith('Digit')){const idx=Number(e.code.slice(5))-1;if(idx>=0&&idx<state.unlocked&&idx<modules.length&&idx!==state.module){state.module=idx;state.ammo=modules[idx].mag;state.reserve=modules[idx].reserve;syncModule();toast('切換：'+modules[idx].name)}}if(e.code==='KeyE'){const f=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(state.pitch,state.yaw,0,'YXZ'));let best=null,score=.7;for(const a of anchors){const d=a.clone().sub(state.pos),len=d.length();if(len>4&&len<48){const facing=d.clone().normalize().dot(f);if(facing>score){score=facing;best=a}}}if(best){state.grap=best.clone();state.grapT=.55;state.jumps=2;sfx('grapple')}}if(e.code==='KeyC'&&state.grounded)state.slide=.7;if(e.code==='ShiftLeft'||e.code==='ShiftRight'){state.roll=.36;state.rollDir.set(-Math.sin(state.yaw),0,-Math.cos(state.yaw));if(keys.has('KeyD'))state.rollDir.x+=Math.cos(state.yaw);if(keys.has('KeyA'))state.rollDir.x-=Math.cos(state.yaw);state.rollDir.normalize()}if(e.code==='Escape'){fireHeld=false;menu('暫停','目前進度已保留。','繼續遊戲',true)}});addEventListener('keyup',e=>keys.delete(e.code));
-function enemyShot(e){const o=e.root.position.clone().add(new THREE.Vector3(0,e.boss?2.2:1.3,0)),d=state.pos.clone().sub(o).normalize(),mesh=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),new THREE.MeshBasicMaterial({color:0xff6b8b}));mesh.position.copy(o);scene.add(mesh);shots.push({mesh,vel:d.multiplyScalar(22),life:4,player:false,damage:e.boss?14:8})}
-function tick(dt,now){if(state.mode!=='play')return;state.fireCd=Math.max(0,state.fireCd-dt);state.parry=Math.max(0,state.parry-dt);state.parryCd=Math.max(0,state.parryCd-dt);state.slide=Math.max(0,state.slide-dt);state.roll=Math.max(0,state.roll-dt);state.recoil=Math.max(0,state.recoil-dt*8);state.flash=Math.max(0,state.flash-dt);if(state.reloading){state.reloadT-=dt;if(state.reloadT<=0)finishReload()}if(fireHeld&&current().auto&&state.fireCd<=0)shoot();
-const f=new THREE.Vector3(-Math.sin(state.yaw),0,-Math.cos(state.yaw)),r=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw)),wish=new THREE.Vector3();if(keys.has('KeyW'))wish.add(f);if(keys.has('KeyS'))wish.sub(f);if(keys.has('KeyD'))wish.add(r);if(keys.has('KeyA'))wish.sub(r);if(wish.lengthSq())wish.normalize();if(state.grap&&state.grapT>0){state.grapT-=dt;state.vel.copy(state.grap.clone().sub(state.pos).normalize().multiplyScalar(31))}else{state.grap=null;const spd=state.roll>0?21:state.slide>0?17:10.5,dir=state.roll>0?state.rollDir:wish;state.vel.x=THREE.MathUtils.lerp(state.vel.x,dir.x*spd,dt*9);state.vel.z=THREE.MathUtils.lerp(state.vel.z,dir.z*spd,dt*9);state.vel.y-=27*dt}const eye=state.slide>0?.95:state.roll>0?1.1:1.72,prevFeet=state.pos.y-eye;state.pos.addScaledVector(state.vel,dt);resolveWalls(state.pos,state.pos.y-eye,.52);state.grounded=false;for(const p of platforms){if(state.pos.x>=p.minX&&state.pos.x<=p.maxX&&state.pos.z>=p.minZ&&state.pos.z<=p.maxZ&&prevFeet>=p.top-.35&&state.pos.y-eye<=p.top&&state.vel.y<=0){state.pos.y=p.top+eye;state.vel.y=0;state.grounded=true;state.jumps=2}}
-camera.position.copy(state.pos);camera.rotation.order='YXZ';camera.rotation.set(state.pitch,state.yaw,state.roll>0?state.roll*5:0);toolRoot.position.z=-.55+state.recoil*.08;toolRoot.rotation.x=state.recoil*.12;toolGlow.intensity=state.flash>0?2:.45;
-if(state.stage%5!==0&&state.kills+enemies.length<state.quota&&enemies.length<5){state.spawnCd-=dt;if(state.spawnCd<=0){spawnEnemy();state.spawnCd=1.25}}
-for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],flat=new THREE.Vector3(state.pos.x-e.root.position.x,0,state.pos.z-e.root.position.z),dist=flat.length();if(dist>.01)e.root.rotation.y=Math.atan2(flat.x,flat.z);if(dist>(e.boss?10:6.5))e.root.position.addScaledVector(flat.normalize(),e.speed*dt);e.core.rotation.y+=dt*2;e.core.position.y=(e.boss?1.1:1.1)+Math.sin(now*.004+i)*.08;e.limbs.forEach((l,j)=>l.rotation.x=Math.sin(now*.009+j*Math.PI)*.45);e.attack-=dt;if(e.attack<=0&&dist<34){enemyShot(e);e.attack=e.boss?.85:1.5+Math.random()*.7}if(e.hp<=0){scene.remove(e.root);enemies.splice(i,1);state.kills++;state.xp+=e.boss?130:28;while(state.xp>=state.nextXp){state.xp-=state.nextXp;state.lv++;state.nextXp=Math.round(state.nextXp*1.42);state.maxHp+=15;state.hp=state.maxHp;toast('同步等級提升')}tone(160,.12,'triangle',.05)}}
-for(let i=shots.length-1;i>=0;i--){const b=shots[i];b.life-=dt;b.mesh.position.addScaledVector(b.vel,dt);let remove=b.life<=0;if(b.player){for(const e of enemies){const target=e.root.position.clone().add(new THREE.Vector3(0,e.boss?1.8:1.1,0));if(b.mesh.position.distanceTo(target)<e.r+.5){e.hp-=b.damage;remove=true;break}}}else{const d=b.mesh.position.distanceTo(state.pos);if(state.parry>0&&d<3.4){b.player=true;b.damage*=2.2;b.vel.set(0,0,-1).applyEuler(new THREE.Euler(state.pitch,state.yaw,0,'YXZ')).multiplyScalar(68);b.mesh.material.color.setHex(0x65eaff)}else if(d<.9&&state.roll<=0){state.hp-=b.damage;remove=true;sfx('hit')}}if(remove){scene.remove(b.mesh);shots.splice(i,1)}}
-if(state.hp<=0){menu('區域失守',`你抵達第 ${state.stage} 區 · LV ${state.lv}`,'重新開始');state.started=false;return}if(state.kills>=state.quota){if(state.stage%5===0)toast('守門者已解除');openArmory();return}const boss=enemies.find(e=>e.boss);$('bossPanel').style.display=boss?'block':'none';if(boss){$('bossName').textContent='區域守門者';$('bossFill').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}updateHud();drawRadar()}
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;if(state.mode==='play')tick(dt,now);else if(state.mode==='menu'){const t=now*.00012;camera.position.set(Math.cos(t)*68,25,Math.sin(t)*68);camera.lookAt(0,3,0)}if(state.mode==='play')drawRadar();renderer.render(scene,camera)}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-buildMap(1);reset();state.mode='menu';menu('生死瞬間','穿越多層工業設施，在高速移動中完成區域挑戰。');requestAnimationFrame(loop);
-</script></body></html>
+function makeWeapon(){weapon=new THREE.Group();const polymer=new THREE.MeshStandardMaterial({color:0x202628,roughness:.72}),steel=new THREE.MeshStandardMaterial({color:0x596164,metalness:.8,roughness:.3}),grip=new THREE.MeshStandardMaterial({color:0x111719,roughness:.95});
+function part(x,y,z,w,h,d,mat){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);weapon.add(m);return m;}
+part(.28,-.24,-.55,.22,.22,.82,polymer);part(.28,-.12,-.42,.17,.12,.72,steel);part(.28,-.37,-.4,.16,.32,.2,grip);part(.28,-.22,-.99,.09,.09,.45,steel);part(.28,-.1,-.95,.1,.08,.18,polymer);part(.28,-.09,-.18,.12,.08,.16,polymer);
+camera.add(weapon);}
+function spawnEnemies(){for(let i=0;i<8;i++){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.8,1.25,.48),new THREE.MeshStandardMaterial({color:i%2?0x555b54:0x77715e,roughness:.9}));body.position.y=.9;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),darkMat());head.position.y=1.72;g.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.25),darkMat());pack.position.set(0,1.05,.32);g.add(pack);g.position.set((Math.random()-.5)*52,.0,-20-Math.random()*18);scene.add(g);enemies.push({g,hp:3,alive:true,dir:Math.random()*6});}}
+function darkMat(){return new THREE.MeshStandardMaterial({color:0x303638,roughness:.9});}
+function updateAmmo(){ $('mag').textContent=ammo;$('reserve').textContent=reserve;$('ammoStatus').textContent=reloading?'RELOADING…':'READY';}
+function startReload(){if(reloading||ammo===30||reserve<=0||!playing)return;reloading=true;reloadStart=performance.now();$('reloadMsg').textContent='換彈中…';tone(180,.12,'square',.08);noise(.08,.06,1500);weapon.position.y=-.42;}
+function finishReload(){const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;weapon.position.y=0;$('reloadMsg').textContent='';tone(420,.08,'square',.08);updateAmmo();}
+function shoot(){if(!playing||reloading||performance.now()-lastShot<105)return;lastShot=performance.now();if(ammo<=0){tone(90,.06,'square',.06);return;}ammo--;updateAmmo();noise(.14,.2,1800);tone(75,.09,'sawtooth',.09,-38);weapon.position.z=.09;setTimeout(()=>weapon&&(weapon.position.z=0),65);
+const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);let hit=null,dist=55;for(const e of enemies){if(!e.alive)continue;const box3=new THREE.Box3().setFromObject(e.g);const h=ray.ray.intersectBox(box3,new THREE.Vector3());if(h){const d=h.distanceTo(camera.position);if(d<dist){dist=d;hit=e;}}}if(hit){hit.hp--;if(hit.hp<=0){hit.alive=false;hit.g.visible=false;kills++;$('kills').textContent=kills;tone(230,.12,'triangle',.1,-90);if(kills%3===0)reserve=Math.min(180,reserve+15);updateAmmo();}}}
+function resetPlayer(){player.position.set(0,0,27);camera.position.set(0,1.65,0);camera.rotation.set(0,0,0);velocityY=0;hp=100;ammo=30;reserve=120;kills=0;reloading=false;enemies.forEach(e=>{e.alive=true;e.hp=3;e.g.visible=true;e.g.position.set((Math.random()-.5)*52,0,-20-Math.random()*18)});$('hp').textContent=hp;$('kills').textContent=0;$('reloadMsg').textContent='';updateAmmo();}
+function showMenu(paused=false){playing=false;document.exitPointerLock?.();$('menu').style.display='flex';$('menuTitle').textContent=paused?'遊戲已暫停':'準備進入訓練區';$('start').style.display=paused?'none':'inline-block';$('resume').style.display=paused?'inline-block':'none';$('hud').style.display='none';}
+function enter(){initAudio();audioCtx.resume();$('menu').style.display='none';$('hud').style.display='block';playing=true;renderer.domElement.requestPointerLock?.();}
+$('start').onclick=()=>{resetPlayer();enter();};$('resume').onclick=enter;$('reset').onclick=()=>{resetPlayer();if(playing)enter();};
+$('ammoPos').onchange=e=>$('ammo').classList.toggle('left',e.target.value==='left');
+$('sfxVol').oninput=e=>{masterSfx&&(masterSfx.gain.value=e.target.value/100);$('sfxVal').textContent=e.target.value+'%';};
+$('musicVol').oninput=e=>{masterMusic&&(masterMusic.gain.value=e.target.value/100);$('musicVal').textContent=e.target.value+'%';};
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing)showMenu(true);});
+document.addEventListener('mousemove',e=>{if(!playing||!document.pointerLockElement)return;player.rotation.y-=e.movementX*.0022;camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x-e.movementY*.0022));});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')startReload();if(e.code==='Escape'&&playing)showMenu(true);if(e.code==='Space'&&playing&&onGround){velocityY=7.2;onGround=false;tone(170,.08,'triangle',.07,100);}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousedown',e=>{if(e.button===0&&playing&&document.pointerLockElement)shoot();});
+function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04);if(playing){if(reloading&&performance.now()-reloadStart>reloadDuration*1000)finishReload();
+let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);const len=Math.hypot(forward,side)||1;forward/=len;side/=len;const speed=keys.ShiftLeft?10:6;
+const angle=player.rotation.y;player.position.x+=(-Math.sin(angle)*forward+Math.cos(angle)*side)*speed*dt;player.position.z+=(-Math.cos(angle)*forward-Math.sin(angle)*side)*speed*dt;
+player.position.x=THREE.MathUtils.clamp(player.position.x,-34,34);player.position.z=THREE.MathUtils.clamp(player.position.z,-42,42);
+velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true;}
+if((forward||side)&&onGround&&performance.now()-lastStep>360){lastStep=performance.now();tone(65,.035,'sine',.025);}
+if(reloading)weapon.position.y=-.4;else weapon.position.y=Math.sin(performance.now()*.012)*((forward||side)?0.008:0);
+for(const e of enemies){if(!e.alive)continue;e.g.rotation.y+=Math.sin(performance.now()*.001+e.dir)*dt*.25;}
+if(player.position.y < -4 || !Number.isFinite(player.position.x+player.position.y+player.position.z))resetPlayer();
+}
+renderer.render(scene,camera);}
+addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+build();updateAmmo();
+</script>
+</body>
+</html>
