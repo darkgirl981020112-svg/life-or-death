@@ -68,7 +68,8 @@
     </div>
   </div>
   <script type="module">
-    import * as THREE from "https://jsdelivr.net";
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js
+";
     const $ = (id) => document.getElementById(id);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
@@ -317,3 +318,6 @@ $("bossPanel").style.display = boss ? "block" : "none";
 if (boss) $("bossBar").style.width = ${Math.max(0, (boss.hp / boss.maxHp) * 100)}%;
 renderer.render(scene, camera);
 })(prev);
+  </script>
+</body>
+</html>
