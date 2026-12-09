@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://darkgirl981020112-svg.github.io/life-or-death/sitemap.xml

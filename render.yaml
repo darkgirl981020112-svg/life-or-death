@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: life-or-death
+    runtime: node
+    plan: free
+    buildCommand: node --check serve.mjs
+    startCommand: node serve.mjs
+    healthCheckPath: /api/rooms
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
