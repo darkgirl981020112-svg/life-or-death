@@ -79,12 +79,12 @@
   </div>
 
   <script type="module">
-    const ver = "0.170.0";
-    const base = ["https:/", "cdn.jsdelivr.net", "npm", "three@" + ver].join("/");
-    const THREE = await import(base + "/build/three.module.js");
-    const { GLTFLoader } = await import(base + "/examples/jsm/loaders/GLTFLoader.js");
-    const { RoomEnvironment } = await import(base + "/examples/jsm/environments/RoomEnvironment.js");
-    const SkeletonUtils = await import(base + "/examples/jsm/utils/SkeletonUtils.js");
+  const ver = "0.170.0";
+const base = ["https:/", "unpkg.com", "three@" + ver].join("/");
+const THREE = await import(base + "/build/three.module.js");
+const { GLTFLoader } = await import(base + "/examples/jsm/loaders/GLTFLoader.js?module");
+const { RoomEnvironment } = await import(base + "/examples/jsm/environments/RoomEnvironment.js?module");
+const SkeletonUtils = await import(base + "/examples/jsm/utils/SkeletonUtils.js?module");
 
     const $ = (id) => document.getElementById(id);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
