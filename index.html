@@ -312,21 +312,20 @@ if (!enemies.length) {
     return showMenu("生死瞬間 · 通關");
   }
 }
-
-$("hpText").textContent = ${Math.max(0, Math.ceil(s.hp))}/${s.maxHp};
-$("hpBar").style.width = ${Math.max(0, (s.hp / s.maxHp) * 100)}%;
+$("hpText").textContent = Math.max(0, Math.ceil(s.hp)) + "/" + s.maxHp;
+$("hpBar").style.width = Math.max(0, (s.hp / s.maxHp) * 100) + "%";
 $("lvText").textContent = s.lv;
-$("xpText").textContent = ${s.xp}/${s.nextXp};
-$("xpBar").style.width = ${(s.xp / s.nextXp) * 100}%;
-$("ultText").textContent = s.katana > 0 ? ${s.katana.toFixed(1)}s : ${Math.floor(s.ult)}%;
-$("ultBar").style.width = ${s.katana > 0 ? (s.katana / 9) * 100 : s.ult}%;
-$("waveText").textContent = ${s.wave} / ${s.maxWaves};
+$("xpText").textContent = s.xp + "/" + s.nextXp;
+$("xpBar").style.width = (s.xp / s.nextXp) * 100 + "%";
+$("ultText").textContent = s.katana > 0 ? s.katana.toFixed(1) + "s" : Math.floor(s.ult) + "%";
+$("ultBar").style.width = (s.katana > 0 ? (s.katana / 9) * 100 : s.ult) + "%";
+$("waveText").textContent = s.wave + " / " + s.maxWaves;
 $("enemyText").textContent = enemies.length;
 $("stateText").textContent = s.katana > 0 ? "武士刀解放中" : s.parry > 0 ? "反彈架勢" : "步槍待命";
 $("parryFlash").style.borderWidth = s.parry > 0 ? "6px" : "0px";
 const boss = enemies.find((e) => e.boss);
 $("bossPanel").style.display = boss ? "block" : "none";
-if (boss) $("bossBar").style.width = ${Math.max(0, (boss.hp / boss.maxHp) * 100)}%;
+if (boss) $("bossBar").style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%";
 renderer.render(scene, camera);
 })(prev);
   </script>
