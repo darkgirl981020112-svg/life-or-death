@@ -1,15 +1,20 @@
 import http from 'node:http';
 import {networkInterfaces} from 'node:os';
-import {multiplayer} from './multiplayer.mjs';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 const root=resolve(process.argv[2]??'.');
 const port=Number(process.argv[3]??process.env.PORT??8123);
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.bin':'application/octet-stream','.mp3':'audio/mpeg','.xml':'application/xml','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8'};
-const roomApi=multiplayer();
 const bind=process.env.HOST||(process.argv.includes('--lan')||process.env.PORT?'0.0.0.0':'127.0.0.1');
 http.createServer(async(req,res)=>{
- if(await roomApi(req,res))return;
+ if(req.url==='/api/rooms'&&(req.method==='GET'||req.method==='HEAD')){
+  res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  res.end(req.method==='HEAD'?undefined:JSON.stringify({status:'ok',release:'0.1-ebe765295d17',multiplayer:false}));return;
+ }
+ if(req.url?.startsWith('/api/rooms/')){
+  res.writeHead(503,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  res.end(JSON.stringify({error:'多人模式 · 敬請期待'}));return;
+ }
  try{
   const url=new URL(req.url,'http://localhost');
   const path=resolve(root,'.'+decodeURIComponent(url.pathname),...(url.pathname.endsWith('/')?['index.html']:[]));
